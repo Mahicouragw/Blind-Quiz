@@ -16,6 +16,12 @@ Blind Quiz is an accessible, audio-optional quiz game designed for blind, low-vi
 
 ## Run and validate
 
+### Languages, speech and sound
+
+- **Language (Settings → Language).** English and తెలుగు (Telugu). The choice is saved on the device and switches the interface, the category and mode names, the round text, the results and the question pack: English rounds draw from `src/content.js`, Telugu rounds from `src/questions-te.js` (125 authored questions across all 25 categories). Telugu questions use a Telugu keyboard and Telugu explanations; formulas, acronyms and numbers such as `H2O` or `CPU` stay in Latin script because that is how they are written and spoken.
+- **Speech for blind players (Settings → Spoken announcements).** `src/tts.js` speaks with the device's own speech engine in the chosen language (`en-IN` / `te-IN`). *Automatic* uses the game voice when the device has one and otherwise falls back to the polite live region, which TalkBack or any screen reader reads. *Always on* keeps speaking even when no voice for the language is installed, using the closest available voice. *Off* leaves everything to TalkBack. Every question, choice, result and countdown is announced through one `announce()` helper, so a room game broadcasts the same text spectators hear. A Test voice button and the live voice-status line in Settings say which mode is active.
+- **Timer sounds.** The old repeating countdown effect is gone. A single start cue plays when the clock starts, the tick is an opt-in setting (off by default), and any answer or the end of time calls `clearTimer()` and stops the countdown and tick immediately (`stopSfx`, `stopAllSfx`). Extra free effects: a 5-second warning chime, a coin sound when a round pays coins, a level-up sting, plus the existing correct, wrong, applause and cheer cues. Settings → Test game sounds plays any effect without starting a round.
+
 Node.js 22.13 or newer is recommended; the Edge Function integrity guard uses Node's TypeScript type-stripping API and degrades gracefully on older versions.
 
 ```sh
@@ -86,6 +92,8 @@ If the editor does not expose its full text to a screen reader, delete the funct
 - Existing schema tracks XP, coins, level, answer streak, and answer counts. `npm run test:live` exercises the deployed function directly; it requires outbound network access to the project and cannot run in a sandbox that blocks `*.supabase.co`.
 - The 252 new questions received a structured editorial review against the category references in `CONTENT_SOURCES.md`; this is not an independent expert review of every item. Changeable facts should be periodically rechecked.
 - No genuine recorded audio has yet passed the licensing and clue-matching review, so no audio clue or music asset is shipped.
+- Telugu coverage is a curated pack of 125 questions plus the full interface, not a machine translation of all 1075 English items; Telugu rounds therefore have a smaller pool, and some categories have fewer Telugu questions than English.
+- The game speaks through the browser's speech synthesis. On a device with no Telugu voice installed the game uses the closest voice (Automatic) or the screen reader, so Telugu pronunciation depends on the device; the spoken wording is Telugu either way.
 
 ## Deployment
 
