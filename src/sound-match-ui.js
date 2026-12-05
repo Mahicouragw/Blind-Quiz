@@ -1,5 +1,6 @@
 // Sound Match screen: level choice, the numbered board, spoken/visible status, and the finish summary.
 import { SM_LEVELS, buildBoard, newMatchState, press, starsFor } from './sound-match.js';
+import { t } from './i18n.js';
 
 const BEST_KEY = 'blindquiz.soundmatch.best.v1';
 const readBest = () => { try { return JSON.parse(localStorage.getItem(BEST_KEY) || '{}') || {}; } catch { return {}; } };
@@ -83,7 +84,7 @@ export function createSoundMatch({ $, announce, matchSounds, playMatchSound, sto
 
   // Signed-in players get XP and coins, checked and paid by the server (Migration 018).
   async function reward(tries, myGame) {
-    if (!callApi || !getSession()) return ' Sign in to earn XP and coins.';
+    if (!callApi || !getSession()) return ` ${t('game.signInReward')}`;
     const id = await serverGame;
     if (!id || myGame !== game) return '';
     try {
