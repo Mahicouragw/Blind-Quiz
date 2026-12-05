@@ -1,14 +1,23 @@
-// The page CSP (index.html: style-src 'self') blocks inline styles, so writing element.style.*
-// is dropped by the browser without an error the player can see: the round timer ring, the
-// progress bar and the Letters XP meter all stayed empty. Dynamic values therefore go through a
-// stylesheet this module owns — CSS rules inserted via CSSOM are not inline styles and stay
-// allowed, so the CSP keeps its strict 'self' policy.
-let el = null;
+// The page CSP is style-src 'self', which blocks inline styles: element.style writes are dropped
+// silently, so the round timer ring, the progress bar and the Letters XP meter stopped updating.
+// A <style> element is also treated as an inline style sheet by CSP (Chrome reports a violation
+// for its empty text and again for its rules), so dynamic values go into a CONSTRUCTED stylesheet
+// adopted by the document. That is a normal scripted stylesheet, not inline, and stays allowed.
+// Browsers without adoptedStyleSheets fall back to a style element, which still works via CSSOM.
 let sheet = null;
 
 function ensureSheet() {
-  if (sheet && el && el.isConnected) return sheet;
-  el = document.getElementById('dynamic-style');
+  if (sheet) return sheet;
+  if (typeof CSSStyleSheet === 'function' && 'adoptedStyleSheets' in Document.prototype) {
+    try {
+      sheet = new CSSStyleSheet();
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      return sheet;
+    } catch {
+      sheet = null;
+    }
+  }
+  let el = document.getElementById('dynamic-style');
   if (!el) {
     el = document.createElement('style');
     el.id = 'dynamic-style';

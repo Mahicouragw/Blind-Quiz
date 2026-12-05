@@ -411,8 +411,8 @@ console.log('PASS: Task 17 legal links in Settings only, Contact us email.');
     assert(!/\.style\.setProperty\(|\.style\.[a-zA-Z]+\s*=[^=]/.test(src), `${f} writes dynamic CSS through the stylesheet, never inline styles`);
   }
   const dyn = readFileSync(new URL('../src/dynstyle.js', import.meta.url), 'utf8');
-  assert(/createElement\('style'\)/.test(dyn) && /insertRule/.test(dyn), 'dynamic CSS uses a managed stylesheet allowed by the CSP');
-  console.log('PASS: dynamic CSS goes through a stylesheet instead of CSP-blocked inline styles.');
+  assert(/adoptedStyleSheets/.test(dyn) && /new CSSStyleSheet\(\)/.test(dyn) && /insertRule/.test(dyn), 'dynamic CSS uses a constructed stylesheet, which CSP does not treat as an inline style');
+  console.log('PASS: dynamic CSS goes through a constructed stylesheet instead of CSP-blocked inline styles.');
 }
 // Ringtones and alert sounds; Android app background notifications; automatic update news.
 {
