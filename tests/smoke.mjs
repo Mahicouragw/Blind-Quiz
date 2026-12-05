@@ -90,8 +90,11 @@ assert(!/service reachable|function must be installed|account service is offline
 assert(!/BOOT_ERROR|backend_not_ready|service_error|invalid_request|unknown_action|origin_not_allowed|method_not_allowed|session_expired|Uncaught|SyntaxError|Deno|Edge Function|Supabase CLI/i.test(uiSource),'no backend implementation codes or runtime errors surfaced in the UI');
 assert(/Something went wrong\. Please try again\./.test(main)&&/The name, Login ID, or secret answer is incorrect\. Please try again\./.test(main),'failures fall back to generic, human wording');
 const categoryRender=main.slice(main.indexOf('function renderCategories'),main.indexOf('function renderModes'));
-assert(categoryRender.includes('<strong>${esc(c.name)}</strong>'),'category buttons contain the category name');
-assert(!/category-mark|category-count|c\.count/.test(categoryRender)&&categoryRender.includes('<small class=\"category-desc\">${esc(c.description)}</small>'),'category buttons show the name and a short description, never a question count');
+assert(categoryRender.includes('const label=categoryName(c.id,c.name)')&&categoryRender.includes('<strong>${esc(label)}</strong>'),'category buttons contain the localized category name');
+assert(!/category-mark/.test(categoryRender)&&categoryRender.includes("const note=state.settings.language==='te'?t('game.questions',{n:c.count}):c.description"),'category buttons show a short description, or the Telugu question count');
+assert(html.includes('id="language-choice"')&&html.includes('<option value="te">')&&main.includes('applyLanguage'),'Settings offers English and Telugu and applies the choice');
+assert(html.includes('id="voice-mode"')&&html.includes('id="voice-rate"')&&html.includes('id="test-voice"')&&main.includes('configureSpeech('),'Settings offers voice narration, speaking speed and a voice test');
+assert(html.includes('id="tick-on"')&&html.includes('id="game-sound-test"'),'Settings can turn the timer tick on and preview game sounds');
 assert(html.includes('id=\"game-start\"')&&main.includes('Get ready!')&&main.includes("['3','2','1']")&&main.includes("'GO!'"),'ready screen and spoken countdown remain available');
 assert(main.includes('Something went wrong. Please try again.')&&main.includes('Too many attempts. Please wait and try again.'),'client errors remain generic and rate limits are explained');
 const migration=await readFile(new URL('../supabase/migrations/202609260001_core.sql',import.meta.url),'utf8');

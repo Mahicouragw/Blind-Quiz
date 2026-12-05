@@ -1,0 +1,65 @@
+// Telugu + English parity: both interface dictionaries carry the same keys and placeholders, the Telugu
+// question pack mirrors the English categories, and the speech locale follows the chosen language.
+// Run with `node --no-warnings tests/i18n.mjs`.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { setLanguage, getLanguage, t, speechLocale, languageLabel, categoryName, modeName } from '../src/i18n.js';
+import { QUESTION_BANK, TELUGU_QUESTION_BANK, questionBankFor, categoryListFor, CATEGORY_LIST } from '../src/content.js';
+
+const TELUGU = /[\u0C00-\u0C7F]/;
+const src = await readFile(new URL('../src/i18n.js', import.meta.url), 'utf8');
+const block = src.slice(src.indexOf('const STRINGS'), src.indexOf('const CATEGORY_NAMES_TE'));
+const enPart = block.slice(block.indexOf('en:'), block.indexOf('te:'));
+const tePart = block.slice(block.indexOf('te:'));
+const keysOf = part => [...part.matchAll(/^\s*'([^']+)':/gm)].map(m => m[1]);
+const valuesOf = part => new Map([...part.matchAll(/^\s*'([^']+)':\s*'((?:[^'\\]|\\.)*)'/gm)].map(m => [m[1], m[2]]));
+const varsOf = text => [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
+
+const enKeys = keysOf(enPart);
+const teKeys = keysOf(tePart);
+assert(enKeys.length > 80, `English dictionary has ${enKeys.length} keys`);
+assert.deepEqual(teKeys.filter(k => !enKeys.includes(k)), [], 'no Telugu-only interface keys');
+assert.deepEqual(enKeys.filter(k => !teKeys.includes(k)), [], 'every interface string is translated into Telugu');
+
+const enVals = valuesOf(enPart);
+const teVals = valuesOf(tePart);
+for (const [key, value] of enVals) {
+  assert.equal(varsOf(teVals.get(key) ?? ''), varsOf(value), `placeholders match for ${key}`);
+}
+
+const teText = [...teVals.values()];
+const scripted = teText.filter(v => TELUGU.test(v)).length;
+assert(scripted / teText.length >= 0.95, `Telugu script coverage ${scripted}/${teText.length}`);
+
+setLanguage('te');
+assert.equal(getLanguage(), 'te');
+assert.equal(speechLocale(), 'te-IN', 'Telugu speech uses the Telugu locale');
+assert(TELUGU.test(languageLabel()), 'the language name is Telugu');
+assert(TELUGU.test(t('game.questionOf', { n: 2, total: 8 })), 'question position is spoken in Telugu');
+assert(t('game.questionOf', { n: 2, total: 8 }).includes('2'), 'question position keeps its number');
+assert(TELUGU.test(categoryName('animals', 'Animals')), 'category names are Telugu');
+assert(TELUGU.test(modeName('classic', 'Classic Quiz')), 'mode names are Telugu');
+
+setLanguage('en');
+assert.equal(speechLocale(), 'en-IN');
+assert.equal(categoryName('animals', 'Animals'), 'Animals');
+assert.equal(modeName('classic', 'Classic Quiz'), 'Classic Quiz');
+
+assert(TELUGU_QUESTION_BANK.length > 0, 'the Telugu pack is not empty');
+assert.equal(questionBankFor('te'), TELUGU_QUESTION_BANK);
+assert.equal(questionBankFor('en'), QUESTION_BANK);
+assert.equal(categoryListFor('te').length, CATEGORY_LIST.length, 'every category is playable in Telugu');
+assert.equal(new Set(TELUGU_QUESTION_BANK.map(q => q.id)).size, TELUGU_QUESTION_BANK.length, 'Telugu ids are unique');
+for (const q of TELUGU_QUESTION_BANK) {
+  assert.equal(q.language, 'te', `${q.id} is marked Telugu`);
+  assert(TELUGU.test(q.question), `${q.id} asks its question in Telugu`);
+  assert(TELUGU.test(q.explanation), `${q.id} explains the answer in Telugu`);
+  assert.equal(q.answers.length, 4, `${q.id} has four choices`);
+  assert.equal(new Set(q.answers).size, 4, `${q.id} choices are distinct`);
+  assert(q.answers.every(a => TELUGU.test(a)), `${q.id} choices are Telugu`);
+  assert(q.answers.includes(q.correctAnswer), `${q.id} correct answer is one of the choices`);
+  assert(CATEGORY_LIST.some(c => c.id === q.category), `${q.id} uses a known category`);
+}
+for (const q of QUESTION_BANK.slice(0, 80)) assert(!TELUGU.test(q.question), `${q.id} stays English`);
+
+console.log(`i18n: ${enKeys.length} strings in both languages, ${TELUGU_QUESTION_BANK.length} Telugu questions across ${categoryListFor('te').length} categories`);
