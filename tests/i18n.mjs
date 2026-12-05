@@ -50,16 +50,23 @@ assert.equal(questionBankFor('te'), TELUGU_QUESTION_BANK);
 assert.equal(questionBankFor('en'), QUESTION_BANK);
 assert.equal(categoryListFor('te').length, CATEGORY_LIST.length, 'every category is playable in Telugu');
 assert.equal(new Set(TELUGU_QUESTION_BANK.map(q => q.id)).size, TELUGU_QUESTION_BANK.length, 'Telugu ids are unique');
+const NOTATION = /^[A-Za-z0-9 .,%+\-/]{1,24}$/;
+let teluguChoices = 0, allChoices = 0;
 for (const q of TELUGU_QUESTION_BANK) {
   assert.equal(q.language, 'te', `${q.id} is marked Telugu`);
   assert(TELUGU.test(q.question), `${q.id} asks its question in Telugu`);
   assert(TELUGU.test(q.explanation), `${q.id} explains the answer in Telugu`);
   assert.equal(q.answers.length, 4, `${q.id} has four choices`);
   assert.equal(new Set(q.answers).size, 4, `${q.id} choices are distinct`);
-  assert(q.answers.every(a => TELUGU.test(a)), `${q.id} choices are Telugu`);
+  assert(q.answers.every(a => typeof a === 'string' && a.trim().length > 0), `${q.id} choices are not blank`);
   assert(q.answers.includes(q.correctAnswer), `${q.id} correct answer is one of the choices`);
+  // Chemical formulas, acronyms and units stay in Latin script on purpose; everything else is Telugu.
+  assert(q.answers.every(a => TELUGU.test(a) || NOTATION.test(a)), `${q.id} choices are Telugu or plain notation`);
+  assert(q.answers.some(a => TELUGU.test(a)) || q.answers.every(a => NOTATION.test(a)), `${q.id} choices are written for Telugu players`);
   assert(CATEGORY_LIST.some(c => c.id === q.category), `${q.id} uses a known category`);
+  for (const a of q.answers) { allChoices++; if (TELUGU.test(a)) teluguChoices++; }
 }
+assert(teluguChoices / allChoices >= 0.9, `Telugu choices ${teluguChoices}/${allChoices}`);
 for (const q of QUESTION_BANK.slice(0, 80)) assert(!TELUGU.test(q.question), `${q.id} stays English`);
 
 console.log(`i18n: ${enKeys.length} strings in both languages, ${TELUGU_QUESTION_BANK.length} Telugu questions across ${categoryListFor('te').length} categories`);
