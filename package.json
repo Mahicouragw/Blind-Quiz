@@ -15,6 +15,6 @@
     "deploy:function": "bash scripts/deploy-function.sh"
   },
   "devDependencies": {
-    "wordnet-db": "^3.1.14"
+    "wordnet-db": "3.1.14"
   }
 }
