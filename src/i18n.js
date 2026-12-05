@@ -10,6 +10,9 @@ export const LANGUAGES = [
 const STRINGS = {
   en: {
     'app.tagline': 'Play by ear or by eye',
+    'app.ready': 'Blind Quiz is ready. Choose a category, or start a round.',
+    'settings.voiceReady': 'A voice for this language is installed on this device, so the game can speak by itself.',
+    'settings.voiceMissing': 'This device has no voice for this language yet. The game still speaks with the closest voice it has, and your screen reader reads every message.',
     'nav.settings': 'Settings',
     'nav.home': 'Home',
     'settings.title': 'Settings',
@@ -108,6 +111,9 @@ const STRINGS = {
   },
   te: {
     'app.tagline': 'చెవితో ఆడండి, కంటితో ఆడండి',
+    'app.ready': 'బ్లైండ్ క్విజ్ సిద్ధంగా ఉంది. ఒక వర్గాన్ని ఎంచుకోండి లేదా ఆట ప్రారంభించండి.',
+    'settings.voiceReady': 'ఈ భాషకు వాయిస్ ఈ పరికరంలో ఉంది, కాబట్టి ఆట తనే బిగ్గరగా చెబుతుంది.',
+    'settings.voiceMissing': 'ఈ భాషకు ఇంకా వాయిస్ లేదు. ఆట దొరికిన దగ్గరి వాయిస్‌తో చెబుతుంది, అలాగే మీ స్క్రీన్ రీడర్ ప్రతి సందేశాన్ని చదువుతుంది.',
     'nav.settings': 'సెట్టింగ్‌లు',
     'nav.home': 'హోమ్',
     'settings.title': 'సెట్టింగ్‌లు',
