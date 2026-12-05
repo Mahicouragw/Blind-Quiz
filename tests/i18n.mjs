@@ -70,4 +70,23 @@ for (const q of TELUGU_QUESTION_BANK) {
 assert(teluguChoices / allChoices >= 0.85, `Telugu choices ${teluguChoices}/${allChoices}`);
 for (const q of QUESTION_BANK.slice(0, 80)) assert(!TELUGU.test(q.question), `${q.id} stays English`);
 
+// Regression: the round summary, level-up line, reward, streak and answer labels used to be hardcoded
+// English, so a Telugu player read — and the game voice spoke — English in the middle of a Telugu round.
+const mainSrc = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+for (const legacy of [
+  'Level up this round: you are now Level',
+  'Round complete. ${state.score} correct out of',
+  'Streak: ${n} in a row.',
+  'You already earned the reward for this question',
+  'You earned ${saved.xp} XP and',
+]) {
+  assert(!mainSrc.includes(legacy), `game flow has no hardcoded English: ${legacy}`);
+}
+assert(mainSrc.includes('fallbackText:fallback'), 'announcements hand the English fallback to the voice');
+for (const key of ['results.roundComplete', 'results.level', 'game.earnedXp', 'game.alreadyEarned', 'game.lockedCorrect', 'game.lockedCorrectYours', 'game.lockedWrong', 'game.streak', 'game.streakReset']) {
+  assert(enVals.has(key), `${key} exists in English`);
+  assert(teVals.has(key), `${key} exists in Telugu`);
+  assert(mainSrc.includes(`'${key}'`), `${key} is used by the game`);
+}
+
 console.log(`i18n: ${enKeys.length} strings in both languages, ${TELUGU_QUESTION_BANK.length} Telugu questions across ${categoryListFor('te').length} categories`);
