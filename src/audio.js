@@ -64,6 +64,7 @@ export async function preloadAudio() {
 }
 
 const playing = new Set();
+const playingBySlot = new Map();
 let sequenceId = 0;
 export async function playSfx(slot) {
   if (!prefs.sfx) return null;
@@ -74,10 +75,26 @@ export async function playSfx(slot) {
     const a = element(slot).cloneNode();
     a.volume = prefs.sfxVolume;
     playing.add(a);
-    a.addEventListener('ended', () => playing.delete(a), { once: true });
+    if (!playingBySlot.has(slot)) playingBySlot.set(slot, new Set());
+    playingBySlot.get(slot).add(a);
+    a.addEventListener('ended', () => { playing.delete(a); playingBySlot.get(slot)?.delete(a); }, { once: true });
     await a.play();
     return a;
   } catch { return null; /* autoplay blocked or unsupported: silent fallback */ }
+}
+/** Stops every copy of one effect, e.g. the timer tick when the player answers or the clock runs out. */
+export function stopSfx(slot) {
+  const set = playingBySlot.get(slot);
+  if (!set) return;
+  for (const a of [...set]) { try { a.pause(); a.currentTime = 0; } catch { /* already stopped */ } playing.delete(a); }
+  set.clear();
+}
+/** Stops all running effects without touching the background music. */
+export function stopAllSfx() { for (const slot of [...playingBySlot.keys()]) stopSfx(slot); }
+/** Lowers the music while the game speaks, then restores it. */
+export function duckMusic(on) {
+  if (!music || !prefs.music) return;
+  fadeTo(on ? Math.min(prefs.musicVolume, prefs.musicVolume * 0.3) : prefs.musicVolume, on ? 250 : 600);
 }
 function fadeOutEffect(a, ms = 300) {
   const start = a.volume, steps = Math.max(1, Math.round(ms / 50));
