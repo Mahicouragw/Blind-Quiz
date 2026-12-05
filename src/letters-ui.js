@@ -3,6 +3,7 @@
 // pays XP and coins the first time a player finds it.
 import { preloadMeanings, meaningOf, meaningLine } from './meanings.js';
 import { makePuzzle, canExtend, isPrefix, shuffleLetters, levelRules, wordXp, roundBonus, applyLevelXp, MAX_LEVEL, LONG_LEN } from './letters.js';
+import { cssVar } from './dynstyle.js';
 
 const STORE = 'bq.letters.v1';
 // Game progress on this device: level, level XP towards the next level, round number within the level.
@@ -66,7 +67,7 @@ export function createLettersGame({ $, announce, callApi, getSession, setSession
     const { level, levelXp } = game.stored;
     $('#letters-xp').textContent = xpLine();
     const pct = level >= MAX_LEVEL ? 100 : Math.min(100, Math.round(levelXp / levelRules(level).xp * 100));
-    $('#letters-xp-meter').style.width = `${pct}%`;
+    cssVar('#letters-xp-meter','width',`${pct}%`);
   }
   function status(text, { urgent = false } = {}) { $('#letters-status').textContent = text; announce(text, urgent); }
   // Round results and level-ups move focus to the status text, so TalkBack reads them once from there.

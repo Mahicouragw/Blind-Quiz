@@ -402,6 +402,18 @@ console.log('PASS: Task 17 legal links in Settings only, Contact us email.');
   assert(!/loginId|login_id/.test(rooms), 'rooms never handle Login IDs');
   console.log('PASS: Task 19 rooms (public and private rooms, chat, room games, live spectators, comments, match invites).');
 }
+// The page CSP is style-src 'self', so element.style writes are dropped by the browser without any
+// visible error: the timer ring, progress bar and Letters XP meter silently stopped updating.
+{
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['../src/main.js', '../src/letters-ui.js']) {
+    const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+    assert(!/\.style\.setProperty\(|\.style\.[a-zA-Z]+\s*=[^=]/.test(src), `${f} writes dynamic CSS through the stylesheet, never inline styles`);
+  }
+  const dyn = readFileSync(new URL('../src/dynstyle.js', import.meta.url), 'utf8');
+  assert(/createElement\('style'\)/.test(dyn) && /insertRule/.test(dyn), 'dynamic CSS uses a managed stylesheet allowed by the CSP');
+  console.log('PASS: dynamic CSS goes through a stylesheet instead of CSP-blocked inline styles.');
+}
 // Ringtones and alert sounds; Android app background notifications; automatic update news.
 {
   const { readFileSync } = await import('node:fs');
