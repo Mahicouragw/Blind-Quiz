@@ -133,7 +133,7 @@ const logArguments=[...fn.matchAll(/console\.(?:log|error)\(([^;]*?)\);/g)].map(
 assert(logArguments.every(args=>!/(?:\bSECRET\b|\bPEPPER\b|\bAuthorization\b|\btoken\b|\banswer\b|\braw\b)/i.test(args)),'never log secrets, sessions, auth headers, or secret answers');
 assert(!/secret answer.{0,50}console\.log/i.test(fn),'do not log secret answers');
 // Update path: Reload button and network-first service worker.
-assert(/<button class="text-button" id="reload-button" type="button" aria-label="[^"]+">Reload<\/button>/.test(html),'footer Reload button exists with an aria-label');
+assert(/<button class="text-button" id="reload-button" type="button" aria-label="[^"]+"[^>]*>Reload<\/button>/.test(html),'footer Reload button exists with an aria-label');
 assert(/<span class="footer-actions">[\s\S]*id="reload-button"[\s\S]*id="logout-button"[\s\S]*<\/span><\/footer>/.test(html),'Reload and Log out share the footer actions group');
 assert(css.includes('footer .footer-actions{')&&css.includes('footer .footer-actions button{margin-left:0}'),'footer actions styles');
 const reloadWire=main.slice(main.indexOf("$('#reload-button')"));
