@@ -4,6 +4,7 @@
 import { preloadMeanings, meaningOf, meaningLine } from './meanings.js';
 import { makePuzzle, canExtend, isPrefix, shuffleLetters, levelRules, wordXp, roundBonus, applyLevelXp, MAX_LEVEL, LONG_LEN } from './letters.js';
 import { cssVar } from './dynstyle.js';
+import { t } from './i18n.js';
 
 const STORE = 'bq.letters.v1';
 // Game progress on this device: level, level XP towards the next level, round number within the level.
@@ -101,7 +102,7 @@ export function createLettersGame({ $, announce, callApi, getSession, setSession
   }
   function start(level = game.stored.level) {
     const intro = setupPuzzle(level);
-    const signedOut = !getSession() ? ' Sign in to earn XP and coins; you can still play.' : '';
+    const signedOut = !getSession() ? ` ${t('game.signInRewardPlay')}` : '';
     status(`Level ${level}, ${levelRules(level).name}. ${intro} Choose letters to build a word of two or more letters.${signedOut}`);
   }
 
