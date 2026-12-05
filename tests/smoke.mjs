@@ -82,7 +82,7 @@ const licences=await readFile(new URL('../AUDIO_LICENSES.md',import.meta.url),'u
 for(const a of Object.values(audioManifest.assets))assert(licences.includes(a.file),`AUDIO_LICENSES.md documents ${a.file}`);
 assert(!/\btone\(/.test(main),'no leftover synthetic tone() calls (they crashed every round)');
 assert(main.includes('displayAnswers:shuffled(q.answers)'),'answer choices are shuffled independently');
-assert(html.includes('id=\"play-featured\">Play now'),'primary action says Play now');
+assert(html.includes('id="play-featured"')&&html.includes('data-i18n="home.play">Play now'),'primary action says Play now');
 assert(!html.includes('id=\"backend-note\"'),'no technical backend status element');
 const backend=await readFile(new URL('../src/backend.js',import.meta.url),'utf8');
 const uiSource=`${html}\n${main}\n${backend}`;
