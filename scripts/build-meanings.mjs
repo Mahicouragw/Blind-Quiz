@@ -3,7 +3,10 @@
 // assets/meanings/LICENSE.txt), read from the `wordnet-db` npm package. The game ships the generated
 // files, so meanings work offline and no player data goes to any dictionary service.
 //
-//   npm i --no-save --no-package-lock wordnet-db@3.1.14 && node scripts/build-meanings.mjs
+//   npm install && node scripts/build-meanings.mjs
+//
+// `wordnet-db` is a pinned dev dependency in package.json (and in package-lock.json), so the
+// dictionary version is reproducible and can be checked by the dependency scanner.
 //
 // For each word the most frequently used sense (WordNet tag counts) is chosen; inflected forms
 // such as SEES, BAKED or TALLER use the meaning of their base word.
