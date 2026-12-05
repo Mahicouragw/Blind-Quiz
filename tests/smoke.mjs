@@ -295,7 +295,7 @@ console.log(`PASS: ${QUESTION_BANK.length} structured questions, ${CATEGORY_LIST
   assert(/category-icon\\?" aria-hidden=\\?"true/.test(main2)&&main2.includes("CATEGORY_ICON={"),'category icons are aria-hidden');
   assert(/function updateHud\(\)/.test(main2)&&/state\.timeLeft--;updateHud\(\)/.test(main2),'timer is shown visually every second');
   assert(/dataset\.order/.test(lui)&&/prefers-reduced-motion:reduce/.test(css)&&/\.reduce-motion \*/.test(css),'pick order shown on tiles; animations honour reduced motion');
-  assert(html2.includes('<b id="total-categories">25</b> categories'),'home shows the current category count');
+  assert(/<b id="total-categories">25<\/b>/.test(html2)&&html2.includes('data-i18n="home.stripCategories">categories'),'home shows the current category count');
 }
 console.log('PASS: Task 15 sighted-player visuals are decorative and motion-safe.');
 
