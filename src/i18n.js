@@ -126,6 +126,11 @@ const STRINGS = {
     'game.youChose': 'You chose {answer}.',
     'game.streak': 'Streak: {n} in a row.',
     'game.streakReset': 'Streak reset.',
+    'game.earnedXp': 'You earned {xp} XP and {coins} coins.',
+    'game.alreadyEarned': 'You already earned the reward for this question in an earlier round.',
+    'game.lockedCorrect': '{option}, correct answer',
+    'game.lockedCorrectYours': '{option}, correct answer, your answer',
+    'game.lockedWrong': '{option}, your answer, incorrect',
     'game.status': 'Question {n} of {total}. Score {score}.',
     'game.notEnough': 'There are not enough questions in this category yet.',
     'game.englishQuestion': 'This question is not translated into Telugu yet, so it is read in English.',
@@ -261,6 +266,11 @@ const STRINGS = {
     'game.youChose': 'మీరు {answer} ఎంచుకున్నారు.',
     'game.streak': 'వరుసగా {n} సరైన సమాధానాలు.',
     'game.streakReset': 'స్ట్రీక్ రీసెట్ అయింది.',
+    'game.earnedXp': 'మీరు {xp} XP మరియు {coins} నాణేలు సంపాదించారు.',
+    'game.alreadyEarned': 'ఈ ప్రశ్నకు బహుమతిని మీరు ఇంతకుముందే పొందారు.',
+    'game.lockedCorrect': '{option}, సరైన సమాధానం',
+    'game.lockedCorrectYours': '{option}, సరైన సమాధానం, మీ సమాధానం',
+    'game.lockedWrong': '{option}, మీ సమాధానం, తప్పు',
     'game.status': 'ప్రశ్న {n} / {total}. స్కోరు {score}.',
     'game.notEnough': 'ఈ వర్గంలో ఇంకా సరిపడా ప్రశ్నలు లేవు.',
     'game.englishQuestion': 'ఈ ప్రశ్న ఇంకా తెలుగులోకి అనువదించబడలేదు, కాబట్టి ఇంగ్లీషులో చదవబడుతుంది.',
@@ -315,7 +325,16 @@ export function languageLabel(code = language) {
 
 /** Looks up an interface string, filling {placeholders}. Falls back to English, then to the key. */
 export function t(key, vars) {
-  const pack = STRINGS[language] || STRINGS.en;
+  return tIn(language, key, vars);
+}
+
+/**
+ * Same lookup in a named language. The speech engine uses tIn('en', …) to read a message in English
+ * when the device has no voice for the chosen language, instead of reading Telugu text with an
+ * English voice (which comes out garbled).
+ */
+export function tIn(code, key, vars) {
+  const pack = STRINGS[code] || STRINGS.en;
   const raw = pack[key] ?? STRINGS.en[key] ?? key;
   return vars ? raw.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m)) : raw;
 }
