@@ -95,7 +95,7 @@ assert(!/category-mark/.test(categoryRender)&&categoryRender.includes("const not
 assert(html.includes('id="language-choice"')&&html.includes('<option value="te">')&&main.includes('applyLanguage'),'Settings offers English and Telugu and applies the choice');
 assert(html.includes('id="voice-mode"')&&html.includes('id="voice-rate"')&&html.includes('id="test-voice"')&&main.includes('configureSpeech('),'Settings offers voice narration, speaking speed and a voice test');
 assert(html.includes('id="tick-on"')&&html.includes('id="game-sound-test"'),'Settings can turn the timer tick on and preview game sounds');
-assert(html.includes('id=\"game-start\"')&&main.includes('Get ready!')&&main.includes("['3','2','1']")&&main.includes("'GO!'"),'ready screen and spoken countdown remain available');
+assert(html.includes('id=\"game-start\"')&&main.includes("t('game.getReady')")&&main.includes('countWord(')&&main.includes("t('game.go')"),'ready screen and spoken countdown remain available in the chosen language');
 assert(main.includes('Something went wrong. Please try again.')&&main.includes('Too many attempts. Please wait and try again.'),'client errors remain generic and rate limits are explained');
 const migration=await readFile(new URL('../supabase/migrations/202609260001_core.sql',import.meta.url),'utf8');
 for(const term of ['name_normalized text not null unique','login_id text not null unique','answer_hash text not null','enable row level security','bq_record_answer','unique(profile_id,question_id)'])assert(migration.includes(term),`schema requirement ${term}`);
