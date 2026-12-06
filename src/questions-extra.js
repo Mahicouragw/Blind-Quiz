@@ -16,6 +16,15 @@ const fill = (template, subject, answer) =>
 const difficultyFor = (index, item) =>
   item[3] || (index < 14 ? 'easy' : index < 28 ? 'medium' : 'hard');
 
+// An item names its answer either by pool index or by the English answer text. Text is safer for
+// large pools (years, elements, SI units) where a hand-written index drifts from the pool order.
+function answerIndexOf(answers, key, cat, index) {
+  if (typeof key === 'number') return key;
+  const found = answers.findIndex(pair => pair[0] === key);
+  if (found === -1) throw new Error(`${cat}: item ${index} answer "${key}" is not in the answer pool`);
+  return found;
+}
+
 // Deterministic distractor pick: same pool, same order on every run, never the correct answer.
 function distractorIndexes(poolSize, correct, seed) {
   const rest = [];
@@ -31,7 +40,8 @@ function buildCategory(spec) {
   }
   const seen = new Set();
   return items.map((item, index) => {
-    const [enSubject, teSubject, answerIndex] = item;
+    const [enSubject, teSubject, answerKey] = item;
+    const answerIndex = answerIndexOf(answers, answerKey, cat, index);
     const answer = answers[answerIndex];
     if (!answer) throw new Error(`${cat}: item ${index} has no answer at index ${answerIndex}`);
     const enQuestion = fill(q.en, enSubject);
