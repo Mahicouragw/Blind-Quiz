@@ -64,10 +64,16 @@ for (const q of TELUGU_QUESTION_BANK) {
   assert(q.answers.every(a => TELUGU.test(a) || NOTATION.test(a)), `${q.id} choices are Telugu or plain notation`);
   assert(q.answers.some(a => TELUGU.test(a)) || q.answers.every(a => NOTATION.test(a)), `${q.id} choices are written for Telugu players`);
   assert(CATEGORY_LIST.some(c => c.id === q.category), `${q.id} uses a known category`);
-  for (const a of q.answers) { allChoices++; if (TELUGU.test(a)) teluguChoices++; }
+  for (const a of q.answers) {
+    if (TELUGU.test(a)) teluguChoices++;
+    // Numeral categories (years, team sizes, sums) and braille characters carry no language at all,
+    // so they are excluded from the ratio: it measures leaked English words, not notation.
+    else if (WORDLIKE.test(a)) latinWordChoices++;
+  }
 }
-// Most choices are Telugu words; the rest are formulas, acronyms and numbers that stay in Latin script.
-assert(teluguChoices / allChoices >= 0.85, `Telugu choices ${teluguChoices}/${allChoices}`);
+// Among choices that are actually words, the overwhelming majority are Telugu; the remainder are
+// acronyms and chemical formulas that stay in Latin script on purpose.
+assert(teluguChoices / (teluguChoices + latinWordChoices) >= 0.85, `Telugu choices ${teluguChoices}/${teluguChoices + latinWordChoices}`);
 for (const q of QUESTION_BANK.slice(0, 80)) assert(!TELUGU.test(q.question), `${q.id} stays English`);
 
 // Regression: the round summary, level-up line, reward, streak and answer labels used to be hardcoded
