@@ -51,7 +51,10 @@ assert.equal(questionBankFor('en'), QUESTION_BANK);
 assert.equal(categoryListFor('te').length, CATEGORY_LIST.length, 'every category is playable in Telugu');
 assert.equal(new Set(TELUGU_QUESTION_BANK.map(q => q.id)).size, TELUGU_QUESTION_BANK.length, 'Telugu ids are unique');
 const NOTATION = /^[A-Za-z0-9 .,%+\-/]{1,24}$/;
-let teluguChoices = 0, allChoices = 0;
+let teluguChoices = 0, latinWordChoices = 0;
+// A choice counts as a word when it holds a run of Latin letters, so years, sums, team sizes and
+// braille characters (pure notation) do not skew the Telugu-word ratio.
+const WORDLIKE = /[A-Za-z]{2,}/;
 for (const q of TELUGU_QUESTION_BANK) {
   assert.equal(q.language, 'te', `${q.id} is marked Telugu`);
   assert(TELUGU.test(q.question), `${q.id} asks its question in Telugu`);
