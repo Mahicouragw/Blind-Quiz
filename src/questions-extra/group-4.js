@@ -159,6 +159,7 @@ export const SPECS = [
       ['the planning of transport and storage', 'రవాణా, నిల్వ ప్రణాళిక', 'logistics'],
       ['the backbone of order fulfilment', 'ఆర్డర్ పూర్తికి వెన్నెముక', 'logistics'],
       ['the amount left for owners', 'యజమానులకు మిగిలే మొత్తం', 'profit'],
+      ['the management of shipping and inventory', 'షిప్పింగ్, నిల్వ నిర్వహణ', 'logistics'],
     ],
   },
   {
@@ -266,6 +267,7 @@ export const SPECS = [
       ['never owns the goods traded', 'వ్యాపారం చేసే వస్తువులను కలిగి ఉండడు', 'broker'],
       ['trading goods without money', 'డబ్బు లేకుండా వస్తువుల మార్పిడి', 'barter'],
       ['the oldest form of trade', 'అతి పురాతన వాణిజ్య రూపం', 'barter'],
+      ['exchanging one product directly for another', 'ఒక ఉత్పత్తిని నేరుగా మరొక దానితో మార్పిడి చేయడం', 'barter'],
     ],
   },
 ];

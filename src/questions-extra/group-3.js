@@ -114,6 +114,7 @@ export const SPECS = [
       ['a market with only one seller', 'ఒకే విక్రేత ఉన్న మార్కెట్', 'monopoly'],
       ['a single firm controlling supply of a good', 'ఒక వస్తువు సరఫరాను ఒకే సంస్థ నియంత్రించడం', 'monopoly'],
       ['a situation where buyers have no alternative supplier', 'కొనుగోలుదారులకు ప్రత్యామ్నాయ సరఫరాదారు లేని స్థితి', 'monopoly'],
+      ['the extra money paid back with a loan', 'రుణంతో పాటు తిరిగి చెల్లించే అదనపు డబ్బు', 'interest'],
     ],
   },
   {
@@ -173,6 +174,7 @@ export const SPECS = [
       ['a piece with pallavi, anupallavi and charanam', 'పల్లవి, అనుపల్లవి, చరణాలతో కూడిన కూర్పు', 'kriti'],
       ['a devotional song in Carnatic music', 'కర్ణాటక సంగీతంలో భక్తి గీతం', 'kriti'],
       ['a main piece of a Carnatic concert', 'కర్ణాటక సంగీత కచేరీ ప్రధాన కూర్పు', 'kriti'],
+      ['a shake or oscillation of a swara', 'స్వరాన్ని ఊపే కంపనం', 'gamaka'],
     ],
   },
   {
