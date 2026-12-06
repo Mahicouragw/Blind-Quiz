@@ -113,7 +113,7 @@ export const SPECS = [
   {
     cat: 'physics',
     sub: ['SI units', 'SI ప్రమాణాలు'],
-    q: { en: 'What is the SI unit of {s}?', te: '{s} యొక్క SI ప్రమాణం ఏది?' },
+    q: { en: 'Which SI unit measures {s}?', te: '{s} ను కొలిచే SI ప్రమాణం ఏది?' },
     a: { en: 'The SI unit of {s} is the {a}.', te: '{s} యొక్క SI ప్రమాణం {a}.' },
     answers: [
       ['metre', 'మీటర్'], ['kilogram', 'కిలోగ్రామ్'], ['second', 'సెకను'], ['ampere', 'ఆంపియర్'],
@@ -177,7 +177,7 @@ export const SPECS = [
   {
     cat: 'chemistry',
     sub: ['Element symbols', 'మూలక చిహ్నాలు'],
-    q: { en: 'Which element has the chemical symbol {s}?', te: 'రసాయన చిహ్నం {s} ఏ మూలకానికి చెందుతుంది?' },
+    q: { en: 'The symbol {s} represents which element?', te: '{s} చిహ్నం ఏ మూలకాన్ని సూచిస్తుంది?' },
     a: { en: 'The symbol {s} stands for {a}.', te: '{s} చిహ్నం {a} ను సూచిస్తుంది.' },
     answers: [
       ['hydrogen', 'హైడ్రోజన్'], ['helium', 'హీలియం'], ['lithium', 'లిథియం'], ['carbon', 'కార్బన్'],

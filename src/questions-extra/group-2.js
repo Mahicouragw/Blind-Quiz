@@ -5,7 +5,7 @@ export const SPECS = [
   {
     cat: 'geography',
     sub: ['World capitals', 'ప్రపంచ రాజధానులు'],
-    q: { en: 'What is the capital of {s}?', te: '{s} రాజధాని ఏది?' },
+    q: { en: 'Name the capital city of {s}.', te: '{s} దేశపు రాజధాని నగరం ఏది?' },
     a: { en: 'The capital of {s} is {a}.', te: '{s} రాజధాని {a}.' },
     answers: [
       ['Tokyo', 'టోక్యో'], ['New Delhi', 'న్యూఢిల్లీ'], ['Paris', 'పారిస్'], ['Berlin', 'బెర్లిన్'],

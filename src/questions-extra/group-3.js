@@ -180,7 +180,7 @@ export const SPECS = [
   {
     cat: 'abbreviations',
     sub: ['Full forms', 'పూర్తి రూపాలు'],
-    q: { en: 'What is the full form of {s}?', te: '{s} పూర్తి రూపం ఏది?' },
+    q: { en: 'The abbreviation {s} stands for which full form?', te: '{s} అనే సంక్షిప్త పదానికి పూర్తి రూపం ఏది?' },
     a: { en: '{s} stands for {a}.', te: '{s} అంటే {a}.' },
     answers: [
       ['National Bank for Agriculture and Rural Development', 'National Bank for Agriculture and Rural Development'],
