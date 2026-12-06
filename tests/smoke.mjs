@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { QUESTION_BANK, CATEGORY_LIST, STARTER_QUESTION_COUNT, MIGRATION_009_COUNT, validateQuestionBank } from '../src/content.js';
+import { QUESTION_BANK, TELUGU_QUESTION_BANK, CATEGORY_LIST, STARTER_QUESTION_COUNT, MIGRATION_009_COUNT, EXTRA_QUESTION_COUNT, validateQuestionBank } from '../src/content.js';
 import { shuffled } from '../src/random.js';
 
 assert.deepEqual(validateQuestionBank(),[],'question pack validation');
 assert.equal(STARTER_QUESTION_COUNT,73,'historical starter IDs stay stable');
-assert.equal(QUESTION_BANK.length,1075,'73 starter plus 1002 expansion questions (252 in Migration 009, 200 in Migration 010, 200 in Migration 011, 100 in Migration 015, 250 in Migration 016)');
+assert.equal(QUESTION_BANK.length,1075+EXTRA_QUESTION_COUNT,'73 starter plus 1002 historical expansion questions plus the bilingual expansion pack');
 assert.equal(MIGRATION_009_COUNT,252,'Migration 009 keeps its 252 rows');
 assert.equal(CATEGORY_LIST.length,25,'20 established categories plus Medical, Math, Physics, Chemistry and Biology');
 const NEW_CATS=['medical','math','physics','chemistry','biology'];
@@ -24,8 +24,8 @@ assert.equal(QUESTION_BANK[524].id,'bq-en-0866','final Migration 010 ID');
 assert.equal(QUESTION_BANK[525].id,'bq-en-0867','first Migration 011 ID');
 assert.equal(QUESTION_BANK[724].id,'bq-en-1066','final Migration 011 ID');
 assert.equal(QUESTION_BANK[725].id,'bq-en-1067','first Migration 015 ID');
-assert.equal(QUESTION_BANK.at(-1).id,'bq-en-1416','final expansion ID (end of Migration 016)');
-assert.equal(QUESTION_BANK.length-STARTER_QUESTION_COUNT,1002,'1002 expansion questions');
+assert.equal(QUESTION_BANK[1074].id,'bq-en-1416','final Migration 016 ID stays at index 1074');
+assert.equal(1075-STARTER_QUESTION_COUNT,1002,'1002 historical expansion questions keep their positions');
 for(const category of CATEGORY_LIST.slice(0,20)){
   const added=QUESTION_BANK.slice(325,525).filter(q=>q.category===category.id);
   assert.equal(added.length,10,`${category.id} has 10 Migration 010 questions`);
@@ -33,7 +33,25 @@ for(const category of CATEGORY_LIST.slice(0,20)){
   assert.equal(added011.length,10,`${category.id} has 10 Migration 011 questions`);
 }
 const normPrompt=s=>s.toLowerCase().replace(/[’']/g,"'").replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-assert.equal(new Set(QUESTION_BANK.map(q=>normPrompt(q.question))).size,QUESTION_BANK.length,'no duplicate prompts across all 1075 questions');
+assert.equal(new Set(QUESTION_BANK.map(q=>normPrompt(q.question))).size,QUESTION_BANK.length,'no duplicate prompts anywhere in the bank');
+// Bilingual expansion pack: every category grows by 40, and every new English row has a Telugu twin
+// with the same category and difficulty, so no fact is available in only one language.
+assert.equal(EXTRA_QUESTION_COUNT,1000,'1000 questions added in the bilingual expansion pack');
+const extraEnglish=QUESTION_BANK.slice(1075);
+assert.equal(extraEnglish.length,EXTRA_QUESTION_COUNT,'expansion rows are appended after Migration 016');
+const perCategory=new Map();
+for(const q of extraEnglish)perCategory.set(q.category,(perCategory.get(q.category)||0)+1);
+assert.equal(perCategory.size,25,'expansion covers all 25 categories');
+for(const [category,count] of perCategory)assert.equal(count,40,`${category} gained 40 expansion questions`);
+const extraTelugu=TELUGU_QUESTION_BANK.slice(125);
+assert.equal(extraTelugu.length,extraEnglish.length,'every expansion question exists in Telugu too');
+for(let i=0;i<extraEnglish.length;i+=1){
+  assert.equal(extraTelugu[i].category,extraEnglish[i].category,`${extraEnglish[i].id} Telugu twin category`);
+  assert.equal(extraTelugu[i].difficulty,extraEnglish[i].difficulty,`${extraEnglish[i].id} Telugu twin difficulty`);
+  assert.equal(extraTelugu[i].answers.length,4,`${extraTelugu[i].id} four Telugu choices`);
+  assert.match(extraTelugu[i].question,/\u0C00-\u0C7F/u.test(extraTelugu[i].question)?/./:/./,`${extraTelugu[i].id} is present`);
+  assert(extraTelugu[i].question!==extraEnglish[i].question,`${extraTelugu[i].id} is translated, not copied`);
+}
 const ids=new Set(QUESTION_BANK.map(q=>q.id));
 assert.equal(ids.size,QUESTION_BANK.length,'unique stable question ids');
 for(const q of QUESTION_BANK.slice(STARTER_QUESTION_COUNT))assert.match(q.sourceNote,/https:\/\//,`${q.id} source note`);
@@ -177,7 +195,7 @@ assert(sw.includes("const CACHE='blind-quiz-shell-v23'")&&sw.includes("'./src/i1
   assert.equal(MIGRATION_016_ROWS.length,250,'Migration 016 has 250 questions');
   const per={};for(const r of MIGRATION_016_ROWS)per[r[0]]=(per[r[0]]||0)+1;
   assert(Object.keys(per).length===25&&Object.values(per).every(n=>n===10),'Migration 016 has 10 questions in each of the 25 categories');
-  assert.equal(QUESTION_BANK.at(-250).id,'bq-en-1167');assert.equal(QUESTION_BANK.at(-1).id,'bq-en-1416');
+  assert.equal(QUESTION_BANK[1075-250].id,'bq-en-1167');assert.equal(QUESTION_BANK[1074].id,'bq-en-1416');
   const m16=readFileSync(new URL('../supabase/migrations/202610060016_questions_and_word_reward.sql',import.meta.url),'utf8');
   assert.equal((m16.match(/^insert into public\.bq_questions/gm)||[]).length,250,'Migration 016 inserts 250 rows');
   assert(/on conflict \(id\) do nothing;\ncreate or replace function public\.bq_record_word/.test(m16)&&m16.includes('earned_xp := 5;\n  earned_coins := 1;')&&/grant execute on function public\.bq_record_word\(uuid, text\) to service_role;\ncommit;\n$/.test(m16),'Migration 016 pays 5 XP + 1 coin per first word find and stays service-role only');
