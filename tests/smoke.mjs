@@ -11,7 +11,7 @@ assert.equal(MIGRATION_009_COUNT,252,'Migration 009 keeps its 252 rows');
 assert.equal(CATEGORY_LIST.length,25,'20 established categories plus Medical, Math, Physics, Chemistry and Biology');
 const NEW_CATS=['medical','math','physics','chemistry','biology'];
 assert.deepEqual(CATEGORY_LIST.slice(20).map(c=>c.id),NEW_CATS,'five new categories');
-for(const c of CATEGORY_LIST.slice(20))assert.equal(c.count,30,`${c.id} has 30 questions (20 from Migration 015, 10 from Migration 016)`);
+for(const c of CATEGORY_LIST.slice(20))assert.equal(c.count,70,`${c.id} has 70 questions (20 Migration 015, 10 Migration 016, 40 bilingual expansion)`);
 for(const category of CATEGORY_LIST.slice(0,20)){
   const added=QUESTION_BANK.slice(STARTER_QUESTION_COUNT,STARTER_QUESTION_COUNT+252).filter(q=>q.category===category.id);
   const expected=category.id==='braille'?24:12;
