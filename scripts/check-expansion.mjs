@@ -16,7 +16,8 @@ for (const row of EXTRA_ROWS) {
 assert.equal(perCategory.size, CATEGORY_LIST.length, 'every category covered');
 assert.equal(perCategory.size, 25, '25 categories');
 for (const cat of CATEGORY_LIST) {
-  assert.equal(perCategory.get(cat.id), 40, `${cat.id} has 40 new questions`);
+  const id = typeof cat === 'string' ? cat : cat.id;
+  assert.equal(perCategory.get(id), 40, `${id} has 40 new questions`);
 }
 
 // Pairing: the Telugu twin must carry the same category, difficulty, correct answer and subcategory.
