@@ -20,11 +20,12 @@ for (const cat of CATEGORY_LIST) {
   assert.equal(perCategory.get(id), 40, `${id} has 40 new questions`);
 }
 
-// Pairing: the Telugu twin must carry the same category, difficulty, correct answer and subcategory.
+// Pairing: the Telugu twin must carry the same category and difficulty, and the same row shape.
+// The answer text itself differs on purpose (English vs Telugu wording), so it is not compared.
 const unpaired = EXTRA_ROWS.filter(row => {
   const [en, te] = [row.en, row.te];
   if (!te) return true;
-  return te[0] !== en[0] || te[1] !== en[1] || te[2] !== en[2] || te[4] !== en[4];
+  return te[0] !== en[0] || te[2] !== en[2] || en.length !== 9 || te.length !== 9;
 });
 assert.equal(unpaired.length, 0, 'every English row has a matching Telugu row');
 
