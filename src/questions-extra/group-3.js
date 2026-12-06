@@ -270,7 +270,7 @@ export const SPECS = [
   {
     cat: 'vocabulary',
     sub: ['Synonyms', 'సమానార్థకాలు'],
-    q: { en: 'Which word means the same as {s}?', te: '{s} అనే పదానికి సమానార్థక పదం ఏది?' },
+    q: { en: 'Choose the synonym of {s}.', te: '{s} కి సమానార్థక పదాన్ని ఎంచుకోండి.' },
     a: { en: '{a} means the same as {s}.', te: '{a} అనేది {s} కు సమానార్థకం.' },
     answers: [
       ['joyful', 'ఆనందం'], ['sorrowful', 'విచారం'], ['large', 'గొప్ప'], ['tiny', 'అల్ప'],
