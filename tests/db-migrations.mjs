@@ -171,5 +171,19 @@ if (await j(`select to_regclass('public.bq_signals') is not null`)) {
   ok((await j(`select bq_notify_check($1,0,true)`, [h1])).stopped && (await j(`select bq_notify_check($1,0,false)`, [h1])).code === 'session_expired', 'signing out on the phone removes its key');
   ok((await j(`select bq_notify_forget($1)`, [a])).ok && Number((await q(`select count(*) n from public.bq_notify_tokens where profile_id = $1`, [a]))[0].n) === 0, 'forget all phones');
 }
+// Migration 026: web push tokens. The notification trigger asks the Edge Function for a push through pg_net;
+// when pg_net is unavailable (as in PGlite) the insert must still succeed and the trigger must stay silent.
+if (await j(`select to_regclass('public.bq_push_tokens') is not null`)) {
+  const tok = n => 'fcm-token-' + n + '-' + 'x'.repeat(60);
+  ok((await j(`select bq_push_register($1,$2,'web')`, [a, tok(1)])).ok, 'push register');
+  ok((await j(`select bq_push_register($1,$2,'web')`, [a, 'short'])).code === 'invalid_request', 'push token length checked');
+  ok(Number((await q(`select count(*) n from public.bq_push_tokens where profile_id = $1`, [a]))[0].n) === 1, 'push token stored');
+  await q(`select bq_push_register($1,$2,'web')`, [b, tok(1)]);
+  ok(Number((await q(`select count(*) n from public.bq_push_tokens where profile_id = $2 and token = $1`, [tok(1), a]))[0].n) === 0, 'a browser token moves to the player who signs in');
+  for (let i = 2; i <= 13; i++) await q(`select bq_push_register($1,$2,'web')`, [a, tok(i)]);
+  ok(Number((await q(`select count(*) n from public.bq_push_tokens where profile_id = $1`, [a]))[0].n) === 10, 'at most 10 browsers per player');
+  ok((await j(`select bq_push_unregister($1,$2)`, [a, tok(10)])).ok && Number((await q(`select count(*) n from public.bq_push_tokens where token = $1`, [tok(10)]))[0].n) === 0, 'push unregister');
+  ok((await j(`select count(*)::int from public.bq_notifications where pushed_at is not null`)) === 0, 'unread new notifications with no push service stay pending without error');
+}
 if (failed) process.exit(1);
 console.log('PASS database dry run');

@@ -183,3 +183,20 @@ console.log('PASS: Task 17 legal links in Settings only, Contact us email.');
   assert(/role="alertdialog" aria-modal="true" aria-labelledby="exit-title" aria-describedby="exit-text"/.test(html) && html.includes('id="exit-stay"') && html.includes('id="exit-leave"'), 'accessible exit dialog');
   console.log('PASS: Task 19 exit confirmation (games, modes, rooms; buttons, logo and Back).');
 }
+
+{ // Web push notifications (Firebase Cloud Messaging, project blind-quiz-936e7): public config only, official SDK from gstatic, CSP, server and migration wiring.
+  const read = f => readFile(new URL(`../${f}`, import.meta.url), 'utf8');
+  const cfg = await read('src/config.js'), push = await read('src/push.js'), fcmSw = await read('firebase-messaging-sw.js');
+  const html = await read('index.html'), social = await read('src/social.js'), api = await read('supabase/functions/blind-quiz-api/index.ts');
+  const priv = await read('privacy-policy.html');
+  assert(cfg.includes("projectId: 'blind-quiz-936e7'") && cfg.includes('FIREBASE_VAPID_KEY') && cfg.includes('AIza'), 'Firebase web config (public values only) is in config.js');
+  assert(push.includes("import('https://www.gstatic.com/firebasejs/11.7.0/firebase-app.js')") && push.includes("import('https://www.gstatic.com/firebasejs/11.7.0/firebase-messaging.js')") && push.includes('firebase-cloud-messaging-push-scope') && push.includes('getToken(') && push.includes('deleteToken('), 'web push loads the official Firebase SDK and uses its own service worker scope');
+  assert(fcmSw.includes("importScripts('https://www.gstatic.com/firebasejs/11.7.0/firebase-app-compat.js'") && fcmSw.includes('firebase.messaging()'), 'Firebase messaging service worker loads the official SDK');
+  assert(html.includes("script-src 'self' https://www.gstatic.com;") && html.includes('connect-src \'self\' https://zchircgdkyjnowqcdwvf.supabase.co https://*.googleapis.com;'), 'CSP allows the Firebase SDK and endpoints and keeps everything else self-hosted');
+  assert(social.includes("callApi('push-register'") && social.includes("callApi('push-unregister'") && social.includes('enableWebPush') && social.includes('disableWebPush'), 'Settings turns web push on and off through the API');
+  assert(api.includes("body.action==='push-dispatch'") && api.includes("body.action==='push-register'") && api.includes("body.action==='push-unregister'") && api.includes("Deno.env.get('FIREBASE_SERVICE_ACCOUNT')") && !/json\([^)]*FIREBASE_SERVICE_ACCOUNT/.test(api), 'API sends web push with a server-only service-account secret that is never returned');
+  const mig = await read('supabase/migrations/202612290026_web_push.sql');
+  assert(mig.includes('create table if not exists public.bq_push_tokens') && mig.includes('create trigger bq_notifications_push') && mig.includes('create extension if not exists pg_net'), 'Migration 026 adds push tokens and the notification trigger');
+  assert(/Browser push notifications/i.test(priv) && /Firebase Cloud Messaging/i.test(priv), 'Privacy Policy describes browser push');
+  console.log('PASS: web push (Firebase Cloud Messaging) config, SDK, CSP, API and Migration 026 wiring.');
+}
