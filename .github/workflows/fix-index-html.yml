@@ -1,1 +1,46 @@
-PLACEHOLDER
+name: Fix index.html (restore full file)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Restore full index.html from a8fc662 and apply CSP change
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin a8fc6628e2bc3adef5f39860be8dc3c0aca19699 || true
+          git show a8fc6628e2bc3adef5f39860be8dc3c0aca19699:index.html > index.html
+          python3 - <<'PY'
+          p='index.html'
+          s=open(p,encoding='utf-8').read()
+          s=s.replace("script-src 'self';", "script-src 'self' https://www.gstatic.com;")
+          s=s.replace("connect-src 'self' https://zchircgdkyjnowqcdwvf.supabase.co;",
+                      "connect-src 'self' https://zchircgdkyjnowqcdwvf.supabase.co https://*.googleapis.com;")
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+          echo "size: $(wc -c < index.html)"
+          grep -o "legal-links" index.html | head -1
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          git commit -m "fix: restore full index.html with web-push CSP"
+          git push origin main
