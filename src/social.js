@@ -3,6 +3,7 @@
 // Other players are only ever addressed by display name; cards never contain a Login ID or secret question.
 
 import { alertSound, appBridge, APP_NOTIFY_KEY } from './alerts.js';
+import { pushSupported, pushWanted, enableWebPush, disableWebPush, currentPushToken, setPushWanted } from './push.js';
 
 // 10 s while visible, so a call or file from a friend rings quickly; 60 s in the background.
 const HEARTBEAT_MS = 10000, HIDDEN_HEARTBEAT_MS = 60000;
@@ -85,7 +86,7 @@ export function createSocial({ $, announce, callApi, getSession, go, openSignIn,
     } catch {}
   }
   function schedule() { clearTimeout(timer); if (!signedIn()) return; timer = setTimeout(async () => { await touch(); schedule(); }, document.hidden ? HIDDEN_HEARTBEAT_MS : HEARTBEAT_MS); }
-  function start() { lastUnread = null; renderBell(); if (signedIn()) touch(); schedule(); if (currentView() === 'settings') refreshSettings(); appNotify(); }
+  function start() { lastUnread = null; renderBell(); if (signedIn()) touch(); schedule(); if (currentView() === 'settings') refreshSettings(); appNotify(); syncWebPush(); }
   function stop() { clearTimeout(timer); unread = 0; lastUnread = null; renderBell(); appBridge()?.postMessage(JSON.stringify({ op: 'logout' })); }
 
   // ---- Android app: notifications while Blind Quiz is closed (checked about every 15 minutes, no Firebase) ----
@@ -94,6 +95,11 @@ export function createSocial({ $, announce, callApi, getSession, go, openSignIn,
     const bridge = appBridge(); if (!bridge || !signedIn() || !appWanted()) return;
     try { const d = await callApi('notify-register'); bridge.postMessage(JSON.stringify({ op: 'enable', token: d.token })); }
     catch {}
+  }
+  // Website: keeps this browser's push token registered while the player is signed in.
+  async function syncWebPush() {
+    if (!signedIn() || !pushWanted() || !pushSupported() || Notification.permission !== 'granted') return;
+    try { const token = await currentPushToken(); if (token) await callApi('push-register', { token }); } catch {}
   }
   // The app answers with { op: 'enabled', granted } after Android's notification permission question.
   globalThis.bqAppNotify = msg => {
@@ -250,7 +256,13 @@ export function createSocial({ $, announce, callApi, getSession, go, openSignIn,
     if (appBox) { appBox.hidden = !inApp; $('#app-notify-on').checked = appWanted(); }
     const deviceBtn = $('#notif-device');
     if (deviceBtn && inApp) deviceBtn.hidden = true;
-    else if (deviceBtn) { const on = localStorage.getItem(DEVICE_KEY) === 'on' && typeof Notification !== 'undefined' && Notification.permission === 'granted'; deviceBtn.textContent = on ? 'Stop showing them on this device' : 'Also show them on this device'; deviceBtn.hidden = typeof Notification === 'undefined'; }
+    else if (deviceBtn) {
+      const canPush = pushSupported();
+      const allowed = typeof Notification !== 'undefined' && Notification.permission === 'granted';
+      const on = canPush ? (pushWanted() && allowed) : (localStorage.getItem(DEVICE_KEY) === 'on' && allowed);
+      deviceBtn.textContent = on ? 'Stop notifications on this device' : 'Also get notifications on this device';
+      deviceBtn.hidden = typeof Notification === 'undefined';
+    }
     try { const d = await callApi('touch'); enabled = d.notificationsEnabled !== false; $('#notif-on').checked = enabled; unread = Number(d.unread) || 0; renderBell(); } catch {}
     loadMyFeedback();
   }
@@ -275,6 +287,23 @@ export function createSocial({ $, announce, callApi, getSession, go, openSignIn,
   });
   $('#notif-device')?.addEventListener('click', async () => {
     const status = $('#notif-settings-status');
+    if (pushSupported()) {
+      // Web push (Firebase Cloud Messaging): works even when Blind Quiz is closed.
+      const on = pushWanted() && typeof Notification !== 'undefined' && Notification.permission === 'granted';
+      if (on) {
+        const token = await disableWebPush();
+        if (token) { try { await callApi('push-unregister', { token }); } catch {} }
+        say(status, 'Notifications on this device are off.'); refreshSettings(); return;
+      }
+      if (!signedIn()) { openSignIn(); return; }
+      say(status, 'Turning on notifications for this device…');
+      try {
+        const r = await enableWebPush();
+        if (r.ok) { await callApi('push-register', { token: r.token }); say(status, 'Done. You get notifications on this device even when Blind Quiz is closed.'); }
+        else { setPushWanted(false); say(status, r.reason === 'blocked' ? 'Notifications are blocked for this site. You can allow them in your browser settings.' : 'Notifications could not be turned on for this device. Please try again.', true); }
+      } catch { setPushWanted(false); say(status, 'Notifications could not be turned on for this device. Please try again.', true); }
+      refreshSettings(); return;
+    }
     if (localStorage.getItem(DEVICE_KEY) === 'on') { localStorage.setItem(DEVICE_KEY, 'off'); say(status, 'Device notifications are off.'); refreshSettings(); return; }
     try {
       const perm = await Notification.requestPermission();
