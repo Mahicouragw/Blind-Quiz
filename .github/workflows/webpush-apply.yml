@@ -1,0 +1,39 @@
+name: Apply web push feature branch (temporary)
+
+# Temporary helper for the feat/web-push branch: applies the web push patch files in .webpush/,
+# runs the tests and build, then pushes the result to this branch. Deleted before merge.
+on:
+  push:
+    branches: [feat/web-push]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply patches, test and build
+        run: |
+          set -euo pipefail
+          if [ ! -f .webpush/push-1.patch ] || [ ! -f .webpush/push-2.patch ]; then echo "Patch parts not uploaded yet; waiting for the next push."; exit 0; fi
+          git apply --whitespace=nowarn .webpush/push-1.patch .webpush/push-2.patch
+          git status --short
+          npm test
+          npm run build
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          if git diff --quiet && git diff --cached --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then echo "Nothing to commit"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add web push notifications (Firebase Cloud Messaging) for the website"
+          git push origin HEAD:feat/web-push
