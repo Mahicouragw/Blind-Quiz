@@ -1,0 +1,99 @@
+diff --git a/supabase/functions/blind-quiz-api/index.ts b/supabase/functions/blind-quiz-api/index.ts
+index 120ce3a..fe47229 100644
+--- a/supabase/functions/blind-quiz-api/index.ts
++++ b/supabase/functions/blind-quiz-api/index.ts
+@@ -48,6 +48,14 @@ const boxesArg=(b:any)=>{const n=nameArg(b),d=String(b.deviceId??''),x=b.boxes;i
+ const id=(v:unknown)=>UUID.test(String(v??''))?String(v):null,after=(v:unknown)=>v==null?null:Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):undefined;
+ const roomArg=(b:any)=>{const r=id(b.roomId);return r?{p_room_id:r}:null},gameArg=(b:any)=>{const g=id(b.gameId);return g?{p_game_id:g}:null};
+ const configOk=(c:any)=>c&&typeof c==='object'&&!Array.isArray(c)&&Object.keys(c).length<=8&&Object.entries(c).every(([k,v])=>/^[a-zA-Z]{1,20}$/.test(k)&&(typeof v==='number'||(typeof v==='string'&&v.length<=60)));
++// Web push (Migration 026): new notifications are sent to the player's browsers through Firebase Cloud Messaging.
++// The service-account key lives only in the Edge Function secret FIREBASE_SERVICE_ACCOUNT and is never returned or logged.
++const FCM_PROJECT='blind-quiz-936e7',FCM_SCOPE='https://www.googleapis.com/auth/firebase.messaging',FCM_LINK='https://mahicouragw.github.io/Blind-Quiz/';
++const b64u=(v:string|Uint8Array)=>tokenText(typeof v==='string'?new TextEncoder().encode(v):v);
++let fcmCache='',fcmCacheExp=0;
++async function fcmAccess(){if(fcmCache&&Date.now()<fcmCacheExp-60000)return fcmCache;const sa=JSON.parse(Deno.env.get('FIREBASE_SERVICE_ACCOUNT')||'{}');if(!sa.client_email||!sa.private_key)return '';const der=Uint8Array.from(atob(String(sa.private_key).replace(/-----[^-]+-----/g,'').replace(/\s+/g,'')),c=>c.charCodeAt(0));const key=await crypto.subtle.importKey('pkcs8',der,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['sign']);const now=Math.floor(Date.now()/1000),head=b64u(JSON.stringify({alg:'RS256',typ:'JWT'})),claim=b64u(JSON.stringify({iss:sa.client_email,scope:FCM_SCOPE,aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600}));const sig=new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',key,new TextEncoder().encode(`${head}.${claim}`)));const res=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:`grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${head}.${claim}.${b64u(sig)}`});if(!res.ok)return '';const d=await res.json();fcmCache=d.access_token||'';fcmCacheExp=Date.now()+Number(d.expires_in||3600)*1000;return fcmCache}
++function pushText(n:any){const who=n.actor||'A player';switch(n.kind){case 'friend_request':return `${who} sent you a friend request.`;case 'friend_accepted':return `${who} accepted your friend request. You are now friends.`;case 'message':return `New message from ${who}.`;case 'feedback_reply':return `The Blind Quiz developer replied to your feedback: ${n.body}`;case 'announcement':return `Announcement: ${n.body}`;case 'room_invite':return `${who} invited you to a room.`;case 'game_invite':return `${who} invited you to a match.`;default:return n.body||'New notification.'}}
++async function sendPush(n:any){const {data:tokens,error}=await admin.from('bq_push_tokens').select('token').eq('profile_id',n.profile_id).limit(20);if(error||!tokens?.length)return 0;const access=await fcmAccess();if(!access)return 0;let sent=0;for(const t of tokens){const res=await fetch(`https://fcm.googleapis.com/v1/projects/${FCM_PROJECT}/messages:send`,{method:'POST',headers:{Authorization:`Bearer ${access}`,'Content-Type':'application/json'},body:JSON.stringify({message:{token:t.token,notification:{title:'Blind Quiz',body:pushText(n)},webpush:{fcm_options:{link:FCM_LINK}}}})});if(res.ok){sent++;await admin.from('bq_push_tokens').update({last_used_at:new Date().toISOString()}).eq('token',t.token)}else if(res.status===404){await admin.from('bq_push_tokens').delete().eq('token',t.token)}else if(res.status===400&&/UNREGISTERED|INVALID_ARGUMENT/.test(await res.text())){await admin.from('bq_push_tokens').delete().eq('token',t.token)}}return sent}
+ const SOCIAL:Record<string,[string,(b:any)=>Record<string,unknown>|null,number,boolean?]>={
+  'touch':['bq_touch',()=>({}),400],'notifications':['bq_notifications_list',()=>({}),400],'my-feedback':['bq_my_feedback',()=>({}),200],
+  'notifications-read':['bq_notifications_read',b=>({p_ids:Array.isArray(b.ids)?b.ids.map(Number).filter((n:number)=>Number.isSafeInteger(n)&&n>0).slice(0,100):null}),300],
+@@ -118,8 +126,12 @@ async function handler(req:Request){
+   }
+   // Android app background check (Migration 024): a per-phone key that can only read the player's own new notifications.
+   if(body.action==='notify-check'){const t=clean(body.token,64),a=Number(body.afterId??0);if(t.length<35||!Number.isSafeInteger(a)||a<0)return json({ok:false,code:'invalid_request'},400,origin);const h=await digest(t);if(!await permitAccount('notify-check',h,30,3600))return json({ok:false,code:'rate_limited'},429,origin);const {data,error}=await admin.rpc('bq_notify_check',{p_token_hash:h,p_after:a,p_stop:body.stop===true});if(error)return json({ok:false,code:'service_error'},503,origin);return data?.ok===false?json({ok:false,code:'session_expired'},401,origin):json({...data,ok:true},200,origin)}
++  // Web push dispatch (Migration 026): the bq_notifications trigger asks for a push; each notification is sent at most once.
++  if(body.action==='push-dispatch'){const id=Number(body.notificationId);if(!Number.isSafeInteger(id)||id<1)return json({ok:false,code:'invalid_request'},400,origin);if(!await permit(req,'push-dispatch',String(id),6,3600))return json({ok:false,code:'rate_limited'},429,origin);const {data:n}=await admin.from('bq_notifications').update({pushed_at:new Date().toISOString()}).eq('id',id).is('pushed_at',null).is('read_at',null).select('id,profile_id,kind,body,actor_id').maybeSingle();if(!n)return json({ok:true,sent:0},200,origin);const {data:p}=await admin.from('bq_profiles').select('notifications_enabled').eq('id',n.profile_id).maybeSingle();if(p&&p.notifications_enabled===false)return json({ok:true,sent:0},200,origin);let actor='';if(n.actor_id){const {data:a}=await admin.from('bq_profiles').select('display_name').eq('id',n.actor_id).maybeSingle();actor=a?.display_name||''}return json({ok:true,sent:await sendPush({profile_id:n.profile_id,kind:n.kind,body:n.body,actor})},200,origin)}
+   const auth=await session(req);if(!auth)return json({ok:false,code:'session_expired'},401,origin);const profileId=auth.profile.id;
+   if(body.action==='notify-register'){const t=tokenText(randomBytes(32));const {data,error}=await admin.rpc('bq_notify_register',{p_profile_id:profileId,p_token_hash:await digest(t)});return error||data?.ok===false?json({ok:false,code:'service_error'},503,origin):json({ok:true,token:t},200,origin)}
++  if(body.action==='push-register'){const t=clean(body.token,1024);if(t.length<40||t.length>1024||!/^[A-Za-z0-9_:=-]+$/.test(t))return json({ok:false,code:'invalid_request'},400,origin);if(!await permitAccount('push-register',profileId,60,3600))return json({ok:false,code:'rate_limited'},429,origin);const {data,error}=await admin.rpc('bq_push_register',{p_profile_id:profileId,p_token:t,p_platform:'web'});return error||data?.ok===false?json({ok:false,code:'service_error'},503,origin):json({ok:true},200,origin)}
++  if(body.action==='push-unregister'){const t=clean(body.token,1024);if(t.length<40||t.length>1024)return json({ok:false,code:'invalid_request'},400,origin);const {error}=await admin.rpc('bq_push_unregister',{p_profile_id:profileId,p_token:t});return error?json({ok:false,code:'service_error'},503,origin):json({ok:true},200,origin)}
+   if(body.action==='logout'){await admin.from('bq_sessions').update({revoked_at:new Date().toISOString()}).eq('id',auth.row.id);return json({ok:true},200,origin)}
+   if(body.action==='profile')return json({ok:true,profile:{...publicProfile(auth.profile),isAdmin:await isAdmin(profileId)}},200,origin);
+   if(body.action==='record-answer'){
+diff --git a/.github/workflows/apply-migration-026.yml b/.github/workflows/apply-migration-026.yml
+new file mode 100644
+index 0000000..34570cb
+--- /dev/null
++++ b/.github/workflows/apply-migration-026.yml
+@@ -0,0 +1,61 @@
++name: Apply Migration 026 (guarded)
++
++# Applies ONLY Migration 026 (web push notifications for the website: bq_push_tokens, bq_push_register,
++# bq_push_unregister, bq_notifications.pushed_at, the bq_notifications_push trigger and pg_net) through the
++# Supabase Management API query endpoint, using scripts/apply-migration-026.mjs.
++#
++# Migrations 001-025 are already applied remotely and are never recreated, rerun, or pushed.
++# The Supabase CLI migration commands are deliberately NOT used, because the remote migration
++# history does not match this repository and the CLI would try to replay 001-009.
++#
++# Idempotent: the script skips the apply step when all Migration 026 objects are already present.
++#
++# Secret: SUPABASE_ACCESS_TOKEN (passed only as an environment variable, never printed).
++# Manual run only (workflow_dispatch): no push trigger, so it never re-runs on later changes.
++on:
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++concurrency:
++  group: apply-migration-026
++  cancel-in-progress: false
++
++env:
++  PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'zchircgdkyjnowqcdwvf' }}
++
++jobs:
++  apply:
++    name: Apply Migration 026 only and verify schema
++    runs-on: ubuntu-latest
++    steps:
++      - name: Check out repository
++        uses: actions/checkout@v4
++
++      - name: Set up Node.js
++        uses: actions/setup-node@v4
++        with:
++          node-version: 22
++
++      - name: Guard - this workflow never replays migrations 001-025
++        run: |
++          set -euo pipefail
++          SELF=.github/workflows/apply-migration-026.yml
++          EXEC=$(grep -vE '^[[:space:]]*#' "$SELF")
++          # Character classes keep these patterns from matching this guard itself.
++          if printf '%s\n' "$EXEC" | grep -nE 'supabase[[:space:]]+(d[b]|migratio[n]|lin[k])|p[s]ql|--d[b]-ur[l]|see[d]\.sq[l]|setup-cl[i]'; then
++            echo "::error::Only the Management API query endpoint may be used. Supabase CLI database tooling, direct Postgres clients, and seed files are not allowed."
++            exit 1
++          fi
++          echo "Confirmed: no CLI migration tooling; target is Migration 026 only."
++
++      - name: Guard - validate content and Migration 026 statically
++        run: |
++          npm test
++          node --no-warnings scripts/apply-migration-026.mjs --check
++
++      - name: Apply Migration 026 and verify schema
++        env:
++          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
++        run: node --no-warnings scripts/apply-migration-026.mjs --apply
