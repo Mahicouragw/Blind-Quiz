@@ -1,0 +1,62 @@
+name: Apply Migration 025 (guarded)
+
+# Applies ONLY the Migration 025 questions (src/questions-025a.js and src/questions-025b.js:
+# 500 new questions, 20 per category, bq-en-1417..bq-en-1916) through the Supabase Management API
+# query endpoint, using scripts/apply-migration-025.mjs.
+#
+# Migrations 001-024 are already applied remotely and are never recreated, rerun, or pushed.
+# The Supabase CLI migration commands are deliberately NOT used, because the remote migration
+# history does not match this repository and the CLI would try to replay 001-009.
+#
+# Idempotent: the script skips the apply step when the 500 rows are already present with
+# identical content, and refuses if anything unexpected occupies the 025 ID range.
+#
+# Secret: SUPABASE_ACCESS_TOKEN (passed only as an environment variable, never printed).
+# Manual run only (workflow_dispatch): no push trigger, so it never re-runs on later changes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apply-migration-025
+  cancel-in-progress: false
+
+env:
+  PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || 'zchircgdkyjnowqcdwvf' }}
+
+jobs:
+  apply:
+    name: Apply Migration 025 only and verify row counts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Guard - this workflow never replays migrations 001-024
+        run: |
+          set -euo pipefail
+          SELF=.github/workflows/apply-migration-025.yml
+          EXEC=$(grep -vE '^[[:space:]]*#' "$SELF")
+          # Character classes keep these patterns from matching this guard itself.
+          if printf '%s\n' "$EXEC" | grep -nE 'supabase[[:space:]]+(d[b]|migratio[n]|lin[k])|p[s]ql|--d[b]-ur[l]|see[d]\.sq[l]|setup-cl[i]'; then
+            echo "::error::Only the Management API query endpoint may be used. Supabase CLI database tooling, direct Postgres clients, and seed files are not allowed."
+            exit 1
+          fi
+          echo "Confirmed: no CLI migration tooling; target is Migration 025 only."
+
+      - name: Guard - validate content and Migration 025 statically
+        run: |
+          npm test
+          node --no-warnings scripts/apply-migration-025.mjs --check
+
+      - name: Apply Migration 025 and verify row counts
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node --no-warnings scripts/apply-migration-025.mjs --apply
