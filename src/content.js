@@ -1,5 +1,9 @@
 import { EXPANSION_ROWS, MIGRATION_010_ROWS, MIGRATION_011_ROWS, MIGRATION_015_ROWS, CATEGORY_SOURCES } from './expansion-questions.js';
 import { MIGRATION_016_ROWS } from './questions-016.js';
+import { ROWS_025A } from './questions-025a.js';
+import { ROWS_025B } from './questions-025b.js';
+const parseRows025 = text => text.split('\n').filter(Boolean).map(line => line.split('|'));
+const MIGRATION_025_ROWS = [...parseRows025(ROWS_025A), ...parseRows025(ROWS_025B)];
 
 // The original 73-question pack remains in its historical order so its stable IDs do not change.
 const starterRows = [
@@ -73,7 +77,7 @@ const starterRows = [
 ['braille','Letters','easy','Which letter is represented by Braille dots 1 and 4?','C','M','D','I','In uncontracted English Braille, dots 1 and 4 represent the letter C.'],
 ['braille','Letters','easy','Which dots represent the Braille letter A?','Dot 1','Dots 1 and 2','Dots 2 and 4','Dots 1 and 5','The Braille letter A is dot 1.'],
 ['braille','Letters','medium','Which Braille letter uses dots 1, 2, and 4?','F','E','G','J','The standard uncontracted English Braille letter F uses dots 1, 2, and 4.'],
-['braille','Letters','medium','Which letter is represented by dots 1, 2, 5, and 6?','G','Q','R','Y','The standard Braille pattern for G is dots 1, 2, 5, and 6.'],
+['braille','Letters','medium','Which letter is represented by dots 1, 2, 4, and 5?','G','Q','R','Y','The standard Braille pattern for G is dots 1, 2, 4, and 5.'],
 ['braille','Letters','hard','Which Braille letter uses dots 2, 4, and 5?','J','N','S','W','The standard Braille pattern for J is dots 2, 4, and 5.'],
 ['braille','Letters','easy','Which dots represent the letter C?','Dots 1 and 4','Dots 1 and 3','Dots 2 and 4','Dots 1, 2, and 4','The uncontracted Braille letter C is dots 1 and 4.'],
 ];
@@ -87,7 +91,9 @@ export const MIGRATION_011_COUNT = MIGRATION_011_ROWS.length;
 export const MIGRATION_015_COUNT = MIGRATION_015_ROWS.length;
 // Migration 016 rows follow as bq-en-1167..1416 (10 in each of the 25 categories).
 export const MIGRATION_016_COUNT = MIGRATION_016_ROWS.length;
-const rows = [...starterRows, ...EXPANSION_ROWS, ...MIGRATION_010_ROWS, ...MIGRATION_011_ROWS, ...MIGRATION_015_ROWS, ...MIGRATION_016_ROWS];
+// Migration 025 rows follow as bq-en-1417..1916 (20 in each of the 25 categories).
+export const MIGRATION_025_COUNT = MIGRATION_025_ROWS.length;
+const rows = [...starterRows, ...EXPANSION_ROWS, ...MIGRATION_010_ROWS, ...MIGRATION_011_ROWS, ...MIGRATION_015_ROWS, ...MIGRATION_016_ROWS, ...MIGRATION_025_ROWS];
 const CATEGORIES = [
   ['animals','Animals','Wildlife and animal life'],['birds','Birds','Flight, habitats, and species'],['nature','Nature','Living systems and our planet'],['instruments','Musical instruments','Sounds, families, and traditions'],['science','Science','Physics, chemistry, biology, and space'],['geography','Geography','Places, landforms, and rivers'],['india','India','People, places, and civic life'],['history','History','Events, people, and the past'],['technology','Technology','Computers and the connected world'],['sports','Sports','Rules, play, and equipment'],['civics','Civics','Institutions and public life'],['economics','Economics','Choices, markets, and money'],['music','Music','Rhythm, sound, and ideas'],['abbreviations','Abbreviations','Decode the short form'],['vocabulary','Vocabulary','Meaning, usage, and spelling'],['braille','Braille','Read six-dot patterns'],['management','Management','Planning, teams, quality, and leadership'],['business','Business','Customers, operations, strategy, and enterprise'],['accounting','Accounting','Records, statements, and financial concepts'],['commerce','Commerce','Trade, payments, logistics, and retail'],['medical','Medical','Body, health, and medicine'],['math','Math','Numbers, shapes, and algebra'],['physics','Physics','Forces, energy, light, and electricity'],['chemistry','Chemistry','Elements, compounds, and reactions'],['biology','Biology','Cells, plants, genetics, and ecosystems']
 ].map(([id,name,description])=>({id,name,description,count:rows.filter(r=>r[0]===id).length}));

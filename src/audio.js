@@ -84,12 +84,16 @@ function fadeOutEffect(a, ms = 300) {
   let i = 0;
   const t = setInterval(() => { i++; a.volume = Math.max(0, start * (1 - i / steps)); if (i >= steps) { clearInterval(t); a.pause(); playing.delete(a); } }, 50);
 }
+// Full length of each recorded effect in milliseconds, so a sequence lets each sound finish
+// instead of cutting it off at a fixed limit.
+const SFX_MS = { click: 550, tick: 440, go: 1000, correct: 1550, wrong: 1250, timeup: 1650, coin: 1050, notify: 1250, levelup: 4750, applause: 6100, cheer: 7100 };
 /**
  * Plays effects one after another instead of on top of each other, e.g. ['applause', 'levelup'].
- * Each step plays for at most `maxMs` (then fades out) before the next one starts. Music is lowered
- * while the sequence plays so spoken announcements stay clear. A newer sequence replaces an older one.
+ * Each step plays for its full recorded length (see SFX_MS), or for at most `maxMs` when a limit
+ * is given (then it fades out) before the next one starts. Music is lowered while the sequence
+ * plays so spoken announcements stay clear. A newer sequence replaces an older one.
  */
-export async function playSequence(slots, { maxMs = 1800 } = {}) {
+export async function playSequence(slots, { maxMs = 0 } = {}) {
   const id = ++sequenceId;
   if (music && prefs.music) music.volume = Math.min(music.volume, prefs.musicVolume * 0.4);
   for (let k = 0; k < slots.length; k++) {
@@ -98,7 +102,8 @@ export async function playSequence(slots, { maxMs = 1800 } = {}) {
     const last = k === slots.length - 1;
     if (!a) continue;
     if (last) { a.addEventListener('ended', () => { if (id === sequenceId && music && prefs.music && musicSlot) fadeTo(prefs.musicVolume, 800); }, { once: true }); return; }
-    await new Promise(resolve => { const t = setTimeout(resolve, maxMs); a.addEventListener('ended', () => { clearTimeout(t); resolve(); }, { once: true }); });
+    const limit = maxMs > 0 ? maxMs : (SFX_MS[slots[k]] || 1800);
+    await new Promise(resolve => { const t = setTimeout(resolve, limit); a.addEventListener('ended', () => { clearTimeout(t); resolve(); }, { once: true }); });
     if (!a.ended) fadeOutEffect(a);
   }
   if (id === sequenceId && music && prefs.music && musicSlot) fadeTo(prefs.musicVolume, 800);
