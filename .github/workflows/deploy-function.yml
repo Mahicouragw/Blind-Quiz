@@ -84,7 +84,7 @@ jobs:
           # 2. No schema, migration, or seed tooling may appear on an executable
           #    line. Patterns use character classes so they cannot match
           #    themselves inside this guard.
-          if printf '%s\n' "$EXEC" | grep -nE 'supabase (d[b]|migratio[n]|secret[s]|lin[k]|star[t]|sto[p]|inspec[t]|ge[n])|p[s]ql|--d[b]-ur[l]|see[d]\.sq[l]'; then
+          if printf '%s\n' "$EXEC" | grep -nE 'supabase (d[b]|migratio[n]|secret[s]|lin[k]|star[t]|sto[p]|inspec[t]|ge[n])|p[s]ql|--d[b]-ur[l]|see[d]\\.sq[l]'; then
             echo "::error::Migrations 001-009 are already applied remotely. This workflow must not recreate, rerun, push, or seed them."
             exit 1
           fi
@@ -114,7 +114,7 @@ jobs:
               echo ""
               echo "Add it at **Settings → Secrets and variables → Actions → New repository secret**:"
               echo ""
-              echo "- Name: \`SUPABASE_ACCESS_TOKEN\` (\`SB_ACCESS_TOKEN\` or \`SUPABASE_TOKEN\` also work)"
+              echo "- Name: `SUPABASE_ACCESS_TOKEN` (`SB_ACCESS_TOKEN` or `SUPABASE_TOKEN` also work)"
               echo "- Value: a personal access token from https://supabase.com/dashboard/account/tokens"
               echo ""
               echo "Then re-run this workflow. Nothing is ever printed or stored in the log."
@@ -140,7 +140,7 @@ jobs:
           # (no secrets are printed by the CLI; the token is only in the environment).
           set +e
           for attempt in 1 2; do
-            supabase functions deploy "$FUNCTION_NAME" --project-ref "$PROJECT_REF" --use-api --no-verify-jwt > deploy.log 2>&1
+            supabase functions deploy "$FUNCTION_NAME" --project-ref "$PROJECT_REF" --use-api --no-verify-jwt --yes > deploy.log 2>&1
             rc=$?
             cat deploy.log
             [ "$rc" -eq 0 ] && break
@@ -153,9 +153,9 @@ jobs:
           {
             echo "## Edge Function deployment — COMPLETE REPLACEMENT"
             echo ""
-            echo "- Function: \`$FUNCTION_NAME\`"
-            echo "- Project ref: \`$PROJECT_REF\`"
-            echo "- Source: \`supabase/functions/$FUNCTION_NAME/index.ts\` ($(wc -l < supabase/functions/"$FUNCTION_NAME"/index.ts) lines)"
+            echo "- Function: `$FUNCTION_NAME`"
+            echo "- Project ref: `$PROJECT_REF`"
+            echo "- Source: `supabase/functions/$FUNCTION_NAME/index.ts` ($(wc -l < supabase/functions/"$FUNCTION_NAME"/index.ts) lines)"
             echo "- Mode: whole-directory bundle upload; the previous deployed version was discarded, not appended to"
             echo "- Migrations: none run (001–009 left untouched)"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -199,7 +199,7 @@ jobs:
             echo "### blind-quiz-api deployment attempt"
             echo
             echo "- Workflow run: [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
-            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo "- Commit: `${GITHUB_SHA::7}`"
             if [ "${{ needs.deploy.outputs.deployed }}" = "true" ]; then
               echo "- Deployment: **complete replacement succeeded**"
             else
